@@ -53,8 +53,9 @@ summary{color:var(--pri);font-weight:600;min-height:32px;display:flex;align-item
 <section id="s-end" class="hide">
  <h1>ありがとうございました</h1>
  <p id="end-status"></p>
+ <div class="card hide" id="count-card" style="text-align:center;font-size:18px"></div>
  <div class="bar hide" id="retrybar"><button class="sub" id="retry">もう一度送信する</button></div>
- <div class="bar"><button class="sub" id="dl">結果をファイルに保存(予備)</button></div>
+ <div class="bar hide" id="dlbar"><button class="sub" id="dl">結果をファイルに保存(送信できなかった場合)</button></div>
 </section>
 
 <script>
@@ -178,6 +179,10 @@ function payload(){
   return {rid: st.rid, ts: new Date().toISOString(), ua: navigator.userAgent,
           vw: window.innerWidth, vh: window.innerHeight, dpr: window.devicePixelRatio||1, results: st.results};
 }
+function showCount(n){
+  const c=$("count-card");
+  if(typeof n==="number" && n>0){ c.innerHTML="これまでの回答者数:<b>"+n+"人</b>"; c.classList.remove("hide"); }
+}
 async function send(){
   const status=$("end-status");
   if(!CONFIG.ENDPOINT){ status.textContent="送信先が設定されていないため、送信していません。下のボタンで結果を保存してください。"; return false; }
@@ -186,12 +191,12 @@ async function send(){
   try{
     const r=await fetch(CONFIG.ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body});
     const j=await r.json();
-    if(j && j.ok){ status.textContent="送信しました。ご協力ありがとうございました。画面を閉じて構いません。"; return true; }
-    status.textContent="送信に失敗しました("+((j&&j.error)||"不明なエラー")+")。もう一度送信するか、結果を保存してください。"; return false;
+    if(j && j.ok){ status.textContent="送信しました。ご協力ありがとうございました。画面を閉じて構いません。"; showCount(j.respondents); return true; }
+    $("dlbar").classList.remove("hide"); status.textContent="送信に失敗しました("+((j&&j.error)||"不明なエラー")+")。もう一度送信するか、結果を保存してください。"; return false;
   }catch(e){
     try{ await fetch(CONFIG.ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body});
       status.textContent="送信しました(確認ができない環境のため、念のため、結果の保存もお願いする場合があります)。"; return true;
-    }catch(e2){ status.textContent="送信できませんでした。通信を確認して、もう一度送信してください。"; return false; }
+    }catch(e2){ $("dlbar").classList.remove("hide"); status.textContent="送信できませんでした。通信を確認して、もう一度送信してください。"; return false; }
   }
 }
 async function finish(){
